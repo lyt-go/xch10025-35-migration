@@ -185,6 +185,15 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
          "调查区域":"青海湖周边","植被类型":"温性草原","水源距离":"0.1km",
          "人为干扰":"高","食物丰富度":"中等","调查人":"陈小东",
          "调查日期":"2026-05-05","备注说明":"普氏原羚栖息地，牧场围栏阻隔严重"},
+        # 南滩整片在样区切换时拆成 S1/S2；两个样区都有独立的实地核对点。
+        {"id":8,"status":"已报告","pending":False,"abnormal":False,
+         "调查区域":"南滩S1北段","植被类型":"滨海草甸/沙地","水源距离":"0.8km",
+         "人为干扰":"低","食物丰富度":"中等","调查人":"甲",
+         "调查日期":"2026-07-18","备注说明":"南滩北段样区(S1)现场核对记录，样区标识 S1"},
+        {"id":9,"status":"已报告","pending":False,"abnormal":False,
+         "调查区域":"南滩S2南段","植被类型":"滨海草甸/芦苇","水源距离":"1.2km",
+         "人为干扰":"低","食物丰富度":"高","调查人":"甲",
+         "调查日期":"2026-07-18","备注说明":"南滩南段样区(S2)现场核对记录，样区标识 S2"},
     ],
 
     # ━━━━━━━━━━━━━━━━━━━ 种群普查 ━━━━━━━━━━━━━━━━━━━
@@ -217,6 +226,14 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
          "普查区域":"青海湖周边","目标物种":"普氏原羚","调查方法":"样线法",
          "目击数量":420,"置信区间":"90%","普查人":"陈小东",
          "普查日期":"2026-05-15","备注说明":"种群恢复趋势良好，但仍需拆除牧场围栏"},
+        # 旧库整片报告：没有真实采样表，迁移时只能保留“南滩”原区域，不能拆给 S1/S2。
+        {"id":8,"status":"已确认","pending":False,"abnormal":False,
+         "普查区域":"南滩","目标物种":"丹顶鹤","调查方法":"历史样线法",
+         "目击数量":18,"置信区间":"80%","普查人":"甲",
+         "普查日期":"2026-08-12",
+         "备注说明":"旧库整片报告共计18只；无真实采样表，迁移时不得自动分到S1或S2",
+         "数据来源":"旧库","原普查区域":"南滩","样区编号":"","采样单号":"",
+         "迁移状态":"未迁移"},
     ],
 
     # ━━━━━━━━━━━━━━━━━━━ 迁徙路线 ━━━━━━━━━━━━━━━━━━━
@@ -590,4 +607,50 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
          "主要发现":"","数据总量":"","保护建议":"",
          "编制人":"陈小东","报告状态":"编制中","备注说明":"Q1进度追踪，数据采集阶段"},
     ],
+}
+
+# ━━━━━━━━━━━━━━━━━━━ 样区切换与接续（独立存储，不计入18个业务模块） ━━━━━━━━━━━━━━━━━━━
+# 旧库的“南滩”整片文本已拆成 S1/S2 两个可独立核实的样区标识。
+# 旧普查记录（census#8，18只）没有真实采样表，只能保留在“南滩”整片原范围，
+# 不预分配到任何样区；样区普查另走 sampling_forms / site_executions。
+STATE_SEED_ROWS: dict[str, list[dict[str, Any]]] = {
+    "sample_sites": [
+        {"id": 1, "site_code": "S1", "name": "南滩S1", "old_area": "南滩",
+         "section": "北段", "habitat_survey_id": 8, "habitat_area": "南滩S1北段",
+         "census_area": "南滩S1北段", "target_species": "丹顶鹤",
+         "status": "已建区", "verified": True, "aliases": ["南滩"],
+         "created_at": "2026-07-20T09:00:00+08:00",
+         "note": "由南滩整片拆分出的北段样区；仅凭旧库“南滩”文本不能自动判定为 S1"},
+        {"id": 2, "site_code": "S2", "name": "南滩S2", "old_area": "南滩",
+         "section": "南段", "habitat_survey_id": 9, "habitat_area": "南滩S2南段",
+         "census_area": "南滩S2南段", "target_species": "丹顶鹤",
+         "status": "已建区", "verified": True, "aliases": ["南滩"],
+         "created_at": "2026-07-20T09:00:00+08:00",
+         "note": "由南滩整片拆分出的南段样区；同名“南滩”采样单必须按栖息地核对到 S2"},
+    ],
+    # 迁移记录由 /api/legacy/migrate 生成：旧记录整片保留，不预分配到任何样区。
+    "area_migrations": [],
+    # 切换前旧入口已经核准的原始采样单：甲去 S1 北段实地采样。
+    "sampling_forms": [
+        {"id": 1, "form_code": "SF-S1-001", "entrance": "old", "applicant": "甲",
+         "old_area": "南滩", "section": "北段", "site_code": "S1",
+         "site_code_claimed": "S1", "habitat_survey_id": 8,
+         "habitat_area": "南滩S1北段", "form_status": "已核准",
+         "observed_count": None, "credential_code": None, "legacy_form_code": None,
+         "result_confirmed_at": None, "approved_before_switch": True,
+         "received_by": [], "created_at": "2026-07-21T08:30:00+08:00",
+         "note": "切换前旧入口核准的原始采样单，待去 S1 北段实地采样"},
+    ],
+    "switch_credentials": [],
+    "site_executions": [],
+    "site_switch": [
+        {"id": 1, "status": "old_entrance", "failed": False,
+         "migration_service": "up", "emergency_old_entrance": False,
+         "started_at": None, "completed_at": None, "reason": "",
+         "history": [
+             {"at": "2026-07-20T09:10:00+08:00",
+              "event": "样区标识迁移完成；新入口尚未接管，旧入口继续受理"}
+         ]},
+    ],
+    "site_events": [],
 }

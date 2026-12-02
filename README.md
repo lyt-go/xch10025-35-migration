@@ -75,3 +75,32 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 样区切换与普查接续
+
+旧库的普查区域文本（如“南滩”）迁移为可独立核实的样区标识 S1、S2。
+旧记录没有真实采样表，继续按整片原区域查询，不自动分配到任何样区；
+样区实际执行单独计，不改变旧区总数（18 只不会变成 36 只）。
+领域逻辑在 `backend/app/services/sample_site.py`，接口在 `/api/sample/*`，
+页面入口为前端“样区切换”（`/sample-sites`）。
+
+主要接口：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| POST | `/api/sample/legacy-census/migrate` | 旧区域文本迁移为样区标识，存量整片保留 |
+| GET | `/api/sample/legacy-census` | 存量报告按整片原区域查询 |
+| POST | `/api/sample/site-switch/fail` | 模拟切换中断（迁移服务停摆，旧入口应急受理） |
+| POST | `/api/sample/site-switch/resume` | 中断后继续切换 |
+| POST | `/api/sample/site-switch/restore-entrance` | 恢复新入口 |
+| POST | `/api/sample/site-switch/checkpoint` | 结束切换并回查历史与样区执行 |
+| POST | `/api/sample/sample-forms` | 提交采样单；`legacy_form_code` 落到原单做应急受理 |
+| GET | `/api/sample/sample-forms/{单号}/result` | 新旧入口读同一张单和实际观察数量 |
+| POST | `/api/sample/sample-forms/{单号}/confirm` | 用原采样单确认结果，不产生第二次执行 |
+| POST | `/api/sample/site-credentials` | 提交接续凭据（经栖息地调查核对，一个样区只留一份成功凭据） |
+| POST | `/api/sample/site-credentials/{凭据}/settle` | 处理冲突/待处理凭据；已有实际成果时不得改成果 |
+| POST | `/api/sample/sample-sites/{样区}/execute` | 按有效凭据执行样区普查 |
+| GET | `/api/sample/sample-sites/{样区}/work` | 样区实际工作：谁可继续、无有效凭据的原申请如何处理 |
+
+演练脚本：`backend/.venv/bin/python -m unittest discover -s backend/tests -v`。
+

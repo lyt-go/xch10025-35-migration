@@ -12,6 +12,8 @@ from app.config import settings
 from app.routers import ROUTERS
 from app.store import store
 
+# 通用资源路由里 /api/{module} 排在固定路径之后注册，避免固定路径被动态路径抢先匹配。
+# 新版 FastAPI 会在同一层级按“字面段更具体”优先匹配，所以这里的注册顺序只作兜底。
 app = FastAPI(title="野生动物追踪与研究系统", version="1.0.0")
 
 app.add_middleware(
@@ -34,7 +36,6 @@ def overview() -> dict[str, object]:
     return store.overview()
 
 
-# 资源路由含 /api/{module}，必须放在 health / overview 之后注册，
-# 否则固定路径会被动态路径抢先匹配。
+# 通用资源路由放最后注册；样区切换等固定路径即使先注册也能命中。
 for module in ROUTERS:
     app.include_router(module.router)
